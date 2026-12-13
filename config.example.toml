@@ -207,21 +207,6 @@ strikes = 2
 [stages.stage2.auto_admit]
 seconds_between_admits = 60
 
-[rules.picture_watch]
-# Someone who changes their profile picture after they're admitted is removed
-# (action = "remove"), or the servants are alerted to check it (action = "alert").
-# Changes in the first "grace_seconds" after admission don't count: that's the
-# picture loading as they come in.
-# Zoom doesn't tell the bot about video background changes, so a servant
-# watching video has to catch those.
-# KEEP THIS OFF. Tested 2026-12-02: Zoom never sends the picture-change event to
-# a bot, and reading picture paths returns garbage, which caused false removals
-# of people who changed nothing. Watching pictures is a human (video lane) job.
-enabled = false
-quiet_seconds = 10                # at most one alert per person this often
-action = "alert"
-grace_seconds = 15
-
 [rules.no_readmit]
 # Someone the bot removed who comes back (same name, any spelling of spaces and
 # punctuation) isn't admitted again this meeting, even if Zoom's "allow removed
