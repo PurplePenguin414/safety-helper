@@ -17,6 +17,8 @@ class Action:
     flag: bool = False
     log: str = ""             # one line for the action log: times and actions, no names
     to: str = ""              # team chat address for team_reply, like "telegram:12345"
+    route: str = "all"        # notify_staff only, who gets it in Zoom: "all" hosts and co-hosts,
+                              # "anchors", "host" (only user_id), or "none". Telegram always gets a copy.
 
 
 def act(kind, log="", **kw):

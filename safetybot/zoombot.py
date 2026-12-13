@@ -529,7 +529,17 @@ class Bot:
         return [uid for uid, p in self.engine.people.items() if p.staff]
 
     def do(self, actions):
-        for a in actions or []:
+        actions = list(actions or [])
+        # Telegram gets a copy of every host note. Skip it when the same text is
+        # already going out as a team post in this batch, so it isn't sent twice.
+        team_texts = {x.text for x in actions if x.kind == "team_post"}
+        for a in actions:
+            if a.kind == "notify_staff" and a.text and a.text not in team_texts:
+                try:
+                    self.msgr.post_team(a.text)
+                except Exception as e:
+                    log_line(f"FAILED team copy of a host note: {type(e).__name__}: {e}")
+        for a in actions:
             try:
                 r = self._do(a)
                 if r is not None and not ok(r):
@@ -560,7 +570,18 @@ class Bot:
         if k == "chat_to":
             return self.send(a.text, a.user_id)
         if k == "notify_staff":
+            route = a.route or "all"
+            if route == "none":
+                return None
+            if route == "host":
+                if a.user_id:
+                    self.send(a.text, a.user_id)
+                return None
             for uid in self.staff_ids():
+                if route == "anchors":
+                    p = self.engine.people.get(uid)
+                    if not p or not self.engine.is_anchor_name(p.name):
+                        continue
                 self.send(a.text, uid)
             return None
         if k == "team_post":

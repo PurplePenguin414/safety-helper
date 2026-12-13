@@ -105,7 +105,7 @@ class Engine(TeamRules):
             self.trouble.clear()
             self.chat_times.clear()
             self.chat_open = None          # Zoom's setting, read again
-            return [act("notify_staff", text="Safety bot is co-host and running.", log="bot became co-host"),
+            return [act("notify_staff", text="Safety bot is co-host and running.", log="bot became co-host", route="anchors"),
                     act("allow_rename", flag=False, log="participants renaming themselves: turned off")]
         return self.lost_cohost()
 
@@ -117,7 +117,7 @@ class Engine(TeamRules):
             return []
         return [act("allow_rename", flag=False, log="participants renaming themselves was turned on: turned off again"),
                 act("notify_staff", text="Someone turned on \"rename themselves.\" It stays off while the Safety Helper runs; "
-                                         "that's a condition of using it. I turned it off again. Hosts can still rename people.")]
+                                         "that's a condition of using it. I turned it off again. Hosts can still rename people.", route="anchors")]
 
     def set_staff(self, user_id: int, staff: bool):
         p = self.people.get(user_id)
@@ -230,10 +230,10 @@ class Engine(TeamRules):
             if self._generic(name):
                 new = self._next_generic()
                 out.append(act("rename", user_id=user_id, text=new, log="renamed generic name"))
-                out.append(act("notify_staff", text=f"Renamed \"{name}\" to {new}. I told them privately they can message a co-host to change their name."))
+                out.append(act("notify_staff", text=f"Renamed \"{name}\" to {new}. I told them privately they can message a co-host to change their name.", route="none"))
             else:
                 was = self.generic_from.get(user_id, "")
-                out.append(act("notify_staff", text=f"{name} is in (arrived as \"{was}\"). I told them privately they can message a co-host to change their name."))
+                out.append(act("notify_staff", text=f"{name} is in (arrived as \"{was}\"). I told them privately they can message a co-host to change their name.", route="none"))
             self.generic_from.pop(user_id, None)
             delay = float(self.rule("welcome").get("delay_seconds", 0)) if self.on("welcome") else 0.0
             if delay:   # goes right after the welcome
@@ -729,13 +729,13 @@ class Engine(TeamRules):
             self.chat_times.clear()
             self.last_trouble = self.clock()
             out = self._set_stage(0, who) if self.stage else [
-                act("notify_staff", text=f"{host.name} reset the chat. It was already standard.", log="slow-down: reset")]
+                act("notify_staff", text=f"{host.name} reset the chat. It was already standard.", log="slow-down: reset", user_id=host.user_id, route="host")]
             reply = "Back to standard. Automatic slow-down is on, and it takes new trouble to start it again."
         elif cmd in ("slow 1", "slow 2"):
             stage = int(words[1])
             self.held = True
             out = self._set_stage(stage, who) if self.stage != stage else [
-                act("notify_staff", text=f"{host.name} set chat to stage {stage}. It was already there.", log="slow-down: held by host")]
+                act("notify_staff", text=f"{host.name} set chat to stage {stage}. It was already there.", log="slow-down: held by host", user_id=host.user_id, route="host")]
             reply = f"Chat is at stage {stage} until a host sends \"chat reset\"."
         else:
             return [act("chat_to", user_id=host.user_id, text=self.HOST_HELP)]
@@ -800,7 +800,7 @@ class Engine(TeamRules):
             uid = self.admit_queue.popleft()
             self.last_admit = now
             out.append(act("admit", user_id=uid, log="admitted"))
-            out.append(act("notify_staff", text=f"Admitted {self.waiting.get(uid, 'someone')}{self._at()}."))
+            out.append(act("notify_staff", text=f"Admitted {self.waiting.get(uid, 'someone')}{self._at()}.", route="none"))
         return out
 
     def camera_result(self, user_id: int, video_on: bool) -> list[Action]:
